@@ -5,32 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Gran Galà dei Quiz - Kids Edition (6-10 Anni)</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
   <style>
-    :root {
-      --bg-sky: #0b1340;
-      --card-bg: rgba(20, 32, 92, 0.92);
-    }
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
     body {
       font-family: 'Nunito', sans-serif;
-      background-color: var(--bg-sky);
+      background-color: #0b1340;
       color: #ffffff;
       margin: 0;
       min-height: 100vh;
       overflow-x: hidden;
       background-image:
-        radial-gradient(circle at 12% 15%, rgba(56, 189, 248, 0.25), transparent 36%),
-        radial-gradient(circle at 88% 12%, rgba(244, 114, 182, 0.24), transparent 38%),
-        radial-gradient(circle at 50% 92%, rgba(250, 204, 21, 0.22), transparent 44%),
-        linear-gradient(180deg, #0b1340 0%, #17256b 52%, #0b1340 100%);
+        radial-gradient(circle at 12% 14%, rgba(56, 189, 248, 0.28), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(244, 114, 182, 0.26), transparent 38%),
+        radial-gradient(circle at 50% 92%, rgba(250, 204, 21, 0.24), transparent 44%),
+        linear-gradient(180deg, #0a1138 0%, #162468 52%, #0a1138 100%);
     }
     h1, h2, h3, .font-kids {
       font-family: 'Fredoka', sans-serif;
@@ -42,12 +38,13 @@
     }
     .gold-pill {
       background: linear-gradient(135deg, #fef08a 0%, #facc15 55%, #f59e0b 100%);
+      box-shadow: 0 6px 0 #b45309, 0 12px 24px rgba(0, 0, 0, 0.35);
     }
     .kids-card {
-      background: var(--card-bg);
+      background: rgba(18, 29, 86, 0.92);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      border: 2px solid rgba(255, 255, 255, 0.18);
+      border: 2px solid rgba(255, 255, 255, 0.2);
       box-shadow: 0 20px 45px rgba(4, 8, 32, 0.55);
     }
     .border-glow-yellow {
@@ -58,50 +55,35 @@
       border: 3px solid #38bdf8;
       box-shadow: 0 0 28px rgba(56, 189, 248, 0.28);
     }
-    .btn-bounce {
-      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s ease;
+    .btn-3d {
+      transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s ease;
       touch-action: manipulation;
       user-select: none;
     }
-    .btn-bounce:active:not(:disabled) {
-      transform: scale(0.95) translateY(3px);
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(4px) scale(0.98);
     }
     @keyframes popBounce {
-      0% { transform: scale(0.9); opacity: 0; }
+      0% { transform: scale(0.92); opacity: 0; }
       70% { transform: scale(1.02); opacity: 1; }
       100% { transform: scale(1); opacity: 1; }
     }
     .animate-kids-pop {
-      animation: popBounce 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    #confetti-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 60;
-    }
-    #qr-container img, #qr-container canvas {
-      margin: 0 auto;
-      display: block;
+      animation: popBounce 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
   </style>
 </head>
 <body class="antialiased selection:bg-yellow-300 selection:text-slate-950">
 
-  <!-- Canvas Coriandoli Festosi -->
-  <canvas id="confetti-canvas"></canvas>
-
-  <!-- Toast Messaggi -->
+  <!-- Notifiche Toast -->
   <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
 
-  <!-- Contenitore App -->
+  <!-- Contenitore Principale -->
   <div id="app" class="min-h-screen flex flex-col"></div>
 
   <script>
     // =========================================================================
-    // 1. EFFETTI SONORI ALLEGRI WEB AUDIO API
+    // 1. SINTETIZZATORE AUDIO WEB AUDIO API (EFFETTI ALLEGRI SENZA URL ESTERNI)
     // =========================================================================
     class KidsAudio {
       constructor() {
@@ -137,7 +119,7 @@
         } catch (e) {}
       }
       pop() { this.playNote(680, 0.07, 'sine', 0.14, 0); }
-      tick() { this.playNote(880, 0.05, 'sine', 0.09, 0); }
+      tick() { this.playNote(920, 0.05, 'sine', 0.1, 0); }
       join() {
         this.playNote(523.25, 0.12, 'triangle', 0.18, 0);
         this.playNote(783.99, 0.22, 'triangle', 0.2, 0.09);
@@ -160,101 +142,57 @@
     }
     const sfx = new KidsAudio();
 
-    // =========================================================================
-    // 2. CORIANDOLI ANIMATI SU CANVAS RESPONSIVE
-    // =========================================================================
-    let confettiParticles = [];
-    let confettiAnimId = null;
-
-    function resizeConfettiCanvas() {
-      const c = document.getElementById('confetti-canvas');
-      if (!c) return;
-      c.width = window.innerWidth;
-      c.height = window.innerHeight;
-    }
-    window.addEventListener('resize', resizeConfettiCanvas);
-
-    function launchCelebrationStars(count = 75) {
-      resizeConfettiCanvas();
-      const c = document.getElementById('confetti-canvas');
-      if (!c) return;
-      const colors = ['#fde047', '#38bdf8', '#f472b6', '#4ade80', '#fb923c', '#a78bfa'];
-      for (let i = 0; i < count; i++) {
-        confettiParticles.push({
-          x: Math.random() * c.width,
-          y: -20 - Math.random() * 160,
-          w: 8 + Math.random() * 8,
-          h: 10 + Math.random() * 10,
-          vx: (Math.random() - 0.5) * 3.5,
-          vy: 2.5 + Math.random() * 4.5,
-          rot: Math.random() * Math.PI * 2,
-          vrot: (Math.random() - 0.5) * 0.18,
-          color: colors[i % colors.length]
+    function fireKidsConfetti(big = false) {
+      if (typeof confetti === 'function') {
+        confetti({
+          particleCount: big ? 130 : 65,
+          spread: big ? 95 : 70,
+          origin: { y: 0.6 },
+          colors: ['#fde047', '#38bdf8', '#f472b6', '#4ade80', '#fb923c']
         });
       }
-      if (!confettiAnimId) animateConfettiLoop();
     }
 
-    function animateConfettiLoop() {
-      const c = document.getElementById('confetti-canvas');
-      if (!c) return;
-      const ctx = c.getContext('2d');
-      ctx.clearRect(0, 0, c.width, c.height);
-
-      confettiParticles.forEach(p => {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.rot += p.vrot;
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
-        ctx.fillStyle = p.color;
-        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-        ctx.restore();
-      });
-
-      confettiParticles = confettiParticles.filter(p => p.y < c.height + 30);
-      if (confettiParticles.length > 0) {
-        confettiAnimId = requestAnimationFrame(animateConfettiLoop);
-      } else {
-        confettiAnimId = null;
+    // =========================================================================
+    // 2. MESCOLAMENTO CASUALE FISHER-YATES (OPZIONI & MAZZI DOMANDE)
+    // =========================================================================
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = copy[i];
+        copy[i] = copy[j];
+        copy[j] = tmp;
       }
+      return copy;
     }
 
-    // =========================================================================
-    // 3. MESCOLAMENTO CASUALE FISHER-YATES PER OPZIONI A / B / C / D
-    // =========================================================================
     function shuffleOptionsObject(questionObj) {
       if (!questionObj || !Array.isArray(questionObj.options)) return questionObj;
       const indexed = questionObj.options.map((text, idx) => ({
         text,
         isCorrect: idx === questionObj.correct
       }));
-      for (let i = indexed.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        const tmp = indexed[i];
-        indexed[i] = indexed[j];
-        indexed[j] = tmp;
-      }
+      const shuffled = shuffleArray(indexed);
       return {
         ...questionObj,
-        options: indexed.map(item => item.text),
-        correct: indexed.findIndex(item => item.isCorrect)
+        options: shuffled.map(item => item.text),
+        correct: shuffled.findIndex(item => item.isCorrect)
       };
     }
 
     // =========================================================================
-    // 4. ARCHIVIO 5 MINIGIOCHI KIDS (6-10 ANNI) - 175 DOMANDE TOTALI (35 x 5)
+    // 3. DATABASE 5 MINIGIOCHI KIDS (175 DOMANDE ORIGINALI TOTALI: 35 x 5)
     // =========================================================================
     const KIDS_GAMES = [
-      { id: 'animale', title: 'Mondo Animale & Natura', sub: 'Animali, dinosauri e pianeti!', icon: '🦁', grad: 'from-emerald-400 to-teal-600' },
-      { id: 'bufale', title: 'Vero o Falso?', sub: 'Curiosità pazzesche: ci credi?', icon: '✅', grad: 'from-sky-400 to-blue-600' },
-      { id: 'cartoni', title: 'Cartoni, Fiabe & Eroi', sub: 'Magia, supereroi e personaggi!', icon: '🏰', grad: 'from-pink-500 to-rose-600' },
-      { id: 'mate', title: 'Mate-Sprint!', sub: 'Calcoli veloci e numeri!', icon: '🔢', grad: 'from-amber-400 to-orange-500' },
-      { id: 'indovinelli', title: 'Indovinelli & Intruso', sub: 'Indovinelli in rima e trova l’intruso!', icon: '🕵️', grad: 'from-purple-500 to-indigo-600' }
+      { id: 'animale', title: 'Mondo Animale & Natura', sub: 'Animali, dinosauri, spazio e scienza!', icon: '🦁', grad: 'from-emerald-400 to-teal-600' },
+      { id: 'bufale', title: 'Vero o Falso? (Sfida Bufale Kids)', sub: 'Curiosità pazzesche: ci credi o no?', icon: '🤔', grad: 'from-sky-400 to-blue-600' },
+      { id: 'cartoni', title: 'Cartoni, Fiabe & Eroi', sub: 'Magia, supereroi e personaggi!', icon: '🎬', grad: 'from-pink-500 to-rose-600' },
+      { id: 'mate', title: 'Mate-Sprint!', sub: 'Calcoli veloci, doppi e logica!', icon: '🔢', grad: 'from-amber-400 to-orange-500' },
+      { id: 'indovinelli', title: 'Indovinelli & Intruso', sub: 'Indovinelli in rima e trova l’intruso!', icon: '🧩', grad: 'from-purple-500 to-indigo-600' }
     ];
 
-    // GIOCO 1: MONDO ANIMALE & NATURA (35 domande)
+    // 1. MONDO ANIMALE & NATURA (35 domande)
     const DB_ANIMALE = [
       { emoji: "🦒", q: "Qual è l'animale terrestre più alto del mondo?", options: ["La giraffa", "L'elefante", "Il canguro", "Lo struzzo"], correct: 0, funFact: "Può superare i 5 metri di altezza grazie al suo lunghissimo collo!" },
       { emoji: "🦕", q: "Quale gigantesco dinosauro aveva tre corna sul muso e un grande collare osseo?", options: ["Triceratopo", "Tirannosauro", "Velociraptor", "Brontosauro"], correct: 0, funFact: "Il nome Triceratopo significa proprio 'faccia con tre corna'!" },
@@ -281,11 +219,11 @@
       { emoji: "🐻‍❄️", q: "Dove vive l'orso polare?", options: ["Al Polo Nord (Artide)", "In Africa", "In Australia", "In Sicilia"], correct: 0, funFact: "È un nuotatore formidabile tra i ghiacci!" },
       { emoji: "🕷️", q: "Quante zampe ha un ragno?", options: ["8", "6", "4", "10"], correct: 0, funFact: "Gli insetti hanno 6 zampe, mentre i ragni ne hanno sempre 8!" },
       { emoji: "🌙", q: "Che cos'è la Luna per la nostra Terra?", options: ["Il suo satellite naturale", "Una stella gigante", "Un'isola nell'oceano", "Un pianeta lontano"], correct: 0, funFact: "La Luna gira intorno alla Terra in circa 28 giorni!" },
-      { emoji: "🐿️", q: "Quale frutto ghiotto nasconde lo scoiattolo per l'inverno?", options: ["Ghiande e nocciole", "Angurie", "Banane", "Pomodori"], correct: 0, funFact: "A volte dimentica dove le ha sotterrate e così nascono nuovi alberi!" },
+      { emoji: "🫀", q: "Qual è l'organo del nostro corpo che pompa il sangue giorno e notte?", options: ["Il cuore", "Lo stomaco", "Il polmone", "Il cervello"], correct: 0, funFact: "Il tuo cuore è grande circa quanto il tuo pugno chiuso!" },
       { emoji: "🦓", q: "Di che colore sono le strisce della zebra?", options: ["Bianche e nere", "Gialle e verdi", "Rosse e blu", "Arancioni e marroni"], correct: 0, funFact: "Ogni zebra ha un disegno di strisce unico, proprio come le nostre impronte!" },
       { emoji: "🐸", q: "Come si chiama il piccolo della rana che nuota nell'acqua con la coda?", options: ["Girino", "Pulcino", "Puledro", "Bruco"], correct: 0, funFact: "Crescendo al girino spuntano le zampe e sparisce la coda!" },
       { emoji: "🐋", q: "Qual è l'animale più grande mai vissuto sulla Terra?", options: ["La balenottera azzurra", "Il leone", "L'orso", "Il coccodrillo"], correct: 0, funFact: "È lunga fino a 30 metri, più di tre autobus in fila!" },
-      { emoji: "🍂", q: "In quale stagione cadono le foglie dagli alberi e si colorano d'arancione?", options: ["Autunno", "Estate", "Primavera", "Sempre"], correct: 0, funFact: "In autunno le giornate si accorciano e i boschi diventano dorati!" },
+      { emoji: "🦷", q: "Come si chiamano i primi denti dei bambini che poi cadono per lasciare posto a quelli grandi?", options: ["Denti da latte", "Denti di zucchero", "Denti di burro", "Denti d'argento"], correct: 0, funFact: "I denti da latte sono 20, mentre da grandi ne abbiamo 32!" },
       { emoji: "🐫", q: "Cosa conservano i cammelli e i dromedari nelle loro gobbe?", options: ["Riserva di grasso per avere energia", "Bottiglie d'acqua fresca", "Sabbia del deserto", "Pietre preziose"], correct: 0, funFact: "Il dromedario ha 1 gobba, mentre il cammello ne ha 2!" },
       { emoji: "🐨", q: "Quali foglie mangia quasi esclusivamente il koala in Australia?", options: ["Foglie di eucalipto", "Foglie di insalata", "Aghi di pino", "Foglie di palma"], correct: 0, funFact: "I koala dormono fino a 18 ore al giorno sugli alberi!" },
       { emoji: "🦎", q: "Quale piccolo rettile cambia colore in base all'umore e alla temperatura?", options: ["Il camaleonte", "La lucertola verde", "Il coccodrillo", "La biscia"], correct: 0, funFact: "I suoi occhi possono muoversi in due direzioni diverse contemporaneamente!" },
@@ -293,7 +231,7 @@
       { emoji: "🦚", q: "Quale uccello apre una splendida coda a ruota piena di 'occhi' colorati?", options: ["Il pavone", "Il corvo", "L'aquila", "Il passero"], correct: 0, funFact: "È il pavone maschio che apre la ruota per farsi ammirare!" }
     ];
 
-    // GIOCO 2: VERO O FALSO? SFIDA BUFALE KIDS (35 affermazioni)
+    // 2. VERO O FALSO? SFIDA BUFALE KIDS (35 affermazioni)
     const DB_BUFALE_KIDS = [
       { emoji: "🐙", statement: "Il polpo ha tre cuori e il sangue di colore blu!", isTrue: true, explanation: "VERO! Due cuori servono per le branchie e uno per tutto il corpo!" },
       { emoji: "🌙", statement: "La Luna è fatta interamente di formaggio groviera!", isTrue: false, explanation: "FALSO! È fatta di roccia e polvere lunare (anche se i crateri la fanno sembrare un formaggio)!" },
@@ -332,7 +270,7 @@
       { emoji: "🚀", statement: "Nello spazio aperto si sentono fortissimi boati e rumori di astronavi!", isTrue: false, explanation: "FALSO! Nello spazio non c'è aria, quindi il suono non può viaggiare: c'è silenzio assoluto!" }
     ];
 
-    // GIOCO 3: CARTONI, FIABE & EROI (35 domande)
+    // 3. CARTONI, FIABE & EROI (35 domande)
     const DB_CARTONI = [
       { emoji: "❄️", q: "Come si chiama il simpatico pupazzo di neve che ama l'estate in 'Frozen'?", options: ["Olaf", "Sven", "Kristoff", "Hans"], correct: 0, funFact: "Olaf adora gli abbracci calorosi!" },
       { emoji: "🕷️", q: "Quale supereroe lancia ragnatele dai polsi e si arrampica sui grattacieli?", options: ["Spider-Man", "Batman", "Iron Man", "Hulk"], correct: 0, funFact: "Il suo vero nome è Peter Parker!" },
@@ -371,7 +309,7 @@
       { emoji: "🐭", q: "Cosa sogna di diventare il topolino Remy nel film 'Ratatouille' a Parigi?", options: ["Un grande chef di cucina", "Un astronauta", "Un calciatore", "Un pompiere"], correct: 0, funFact: "Cucina tirando i capelli del giovane Linguini sotto il cappello!" }
     ];
 
-    // GIOCO 4: MATE-SPRINT! (35 calcoli mentali 6-10 anni)
+    // 4. MATE-SPRINT! (35 calcoli mentali 6-10 anni)
     const DB_MATE = [
       { emoji: "➕", q: "Quanto fa 15 + 17?", options: ["32", "22", "42", "30"], correct: 0, funFact: "15 + 15 = 30, più 2 = 32!" },
       { emoji: "✖️", q: "Quanto fa 7 × 8?", options: ["56", "54", "48", "64"], correct: 0, funFact: "5, 6, 7, 8 -> 56 = 7 × 8! Trucco facilissimo da ricordare!" },
@@ -400,7 +338,7 @@
       { emoji: "➕", q: "Quanto fa 11 + 22 + 33?", options: ["66", "55", "77", "44"], correct: 0, funFact: "11 + 22 = 33, e 33 + 33 = 66!" },
       { emoji: "✖️", q: "Quanto fa 9 × 9?", options: ["81", "72", "90", "99"], correct: 0, funFact: "9 × 9 = 81!" },
       { emoji: "💰", q: "Hai una banconota da 20 € e compri un gioco che costa 13 €: quanto resto ricevi?", options: ["7 €", "8 €", "6 €", "17 €"], correct: 0, funFact: "13 + 7 = 20 €!" },
-      { emoji: "🔢", q: "Qual è il risultato di 10 × 10?", options: ["100", "20", "1.000", "50"], correct: 0, funFact: "Dieci decine formano un centinaio: 100!" },
+      { emoji: "🔢", q: "Completa la sequenza: 5, 10, 15, 20, ...", options: ["25", "22", "30", "21"], correct: 0, funFact: "Si salta di 5 in 5: 5, 10, 15, 20, 25!" },
       { emoji: "➖", q: "Quanto fa 63 - 9?", options: ["54", "56", "52", "44"], correct: 0, funFact: "63 - 10 = 53, più 1 = 54!" },
       { emoji: "🕒", q: "Quante ore ci sono in un giorno intero (giorno + notte)?", options: ["24", "12", "48", "60"], correct: 0, funFact: "12 ore di mattina e 12 ore di pomeriggio/notte = 24 ore!" },
       { emoji: "✖️", q: "Quanto fa 6 × 7?", options: ["42", "36", "48", "49"], correct: 0, funFact: "6 × 7 = 42!" },
@@ -410,7 +348,7 @@
       { emoji: "➕", q: "Quanto fa 99 + 11?", options: ["110", "100", "120", "101"], correct: 0, funFact: "99 + 1 = 100, più 10 = 110!" }
     ];
 
-    // GIOCO 5: INDOVINELLI & INTRUSO (35 sfide)
+    // 5. INDOVINELLI & INTRUSO (35 sfide)
     const DB_INDOVINELLI = [
       { emoji: "🔍", q: "TROVA L'INTRUSO! Quale di questi NON è un frutto?", options: ["Carota 🥕", "Mela 🍎", "Banana 🍌", "Fragola 🍓"], correct: 0, funFact: "La carota è una radice (ortaggio), non un frutto!" },
       { emoji: "❓", q: "INDOVINELLO: Più lo asciughi e più si bagna! Che cos'è?", options: ["L'asciugamano", "L'ombrello", "Il sapone", "La spugna"], correct: 0, funFact: "L'asciugamano assorbe tutta l'acqua per asciugare te!" },
@@ -449,50 +387,62 @@
       { emoji: "🔍", q: "TROVA L'INTRUSO! Quale di questi personaggi NON ha superpoteri?", options: ["Geppetto 🪚", "Superman 🦸‍♂️", "Spider-Man 🕷️", "Elsa ❄️"], correct: 0, funFact: "Geppetto è un bravo falegname che costruisce burattini!" }
     ];
 
-    const KIDS_AVATARS = ["🦁", "🦄", "🦖", "🚀", "🐶", "🐼", "🦊", "🐸", "🐱", "🐵", "🐯", "🐧", "🐨", "🐙", "🐝", "🦋"];
-
-    const MQTT_BROKERS = [
-      { name: 'EMQX Cloud WSS', url: 'wss://broker.emqx.io:8084/mqtt' },
-      { name: 'HiveMQ Public WSS', url: 'wss://broker.hivemq.com:8884/mqtt' }
-    ];
-    const TOPIC_ROOT = 'gran-gala-kids-6-10';
+    const KIDS_AVATARS = ["🦖", "🦄", "🦁", "🚀", "🐶", "🐱", "🐼", "🤖"];
+    const PEER_PREFIX = 'kids-quiz-';
 
     // =========================================================================
-    // 5. STATO APPLICATIVO A 2 RUOLI (TV AUTOMATICA + TELEFONI BAMBINI) + DEMO
+    // 4. IDENTITÀ PERSISTENTE CLIENT & STATO APPLICATIVO
     // =========================================================================
+    function getOrCreatePlayerId() {
+      try {
+        let saved = sessionStorage.getItem('kids_quiz_player_id');
+        if (!saved) {
+          saved = 'kid_' + Math.random().toString(36).substring(2, 10);
+          sessionStorage.setItem('kids_quiz_player_id', saved);
+        }
+        return saved;
+      } catch (e) {
+        return 'kid_' + Math.random().toString(36).substring(2, 10);
+      }
+    }
+
     const urlParams = new URLSearchParams(window.location.search);
     const roomFromUrl = (urlParams.get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 
     const state = {
-      view: roomFromUrl ? 'join' : 'landing',
+      view: roomFromUrl ? 'join' : 'landing', // landing | host | player | controller | demo
       roomCode: roomFromUrl || '',
       isDemoMode: false,
-      demoTab: 'tv',
+      demoTab: 'host',
       demoActivePlayerId: 'kid_leo',
 
-      mqttClient: null,
-      brokerIndex: 0,
-      connStatus: 'idle',
-      connErrorMsg: '',
-      heartbeatInterval: null,
+      // PeerJS Guard Flags (ZERO LOOP!)
+      peer: null,
+      peerInitialized: false,
+      qrGeneratedForCode: '',
+      hostConn: null,
+      connections: {}, // playerId -> DataConnection
+      hasSentJoin: false,
+      peerStatus: 'idle', // idle | creating | ready | connecting | connected | error
+      peerErrorMsg: '',
 
-      playerId: 'kid_' + Math.random().toString(36).substring(2, 10),
+      playerId: getOrCreatePlayerId(),
       playerName: '',
-      playerAvatar: KIDS_AVATARS[Math.floor(Math.random() * KIDS_AVATARS.length)],
+      playerAvatar: KIDS_AVATARS[0],
 
       roomData: null,
       players: {},
       scoredRounds: {},
+      matchDeck: [],
 
       timerInterval: null,
-      autoNextTimeout: null,
+      autoNextInterval: null,
       timeLeft: 0,
-      autoNextCountdown: 0,
-      usedIndices: { animale: [], bufale: [], cartoni: [], mate: [], indovinelli: [] }
+      autoNextCountdown: 0
     };
 
     // =========================================================================
-    // 6. UTILITY & PESCA SENZA RIPETIZIONI
+    // 5. UTILITY GENERALI & COSTRUZIONE MAZZO SENZA RIPETIZIONI
     // =========================================================================
     function showToast(msg, type = 'info') {
       const box = document.getElementById('toast-box');
@@ -521,16 +471,6 @@
       return code;
     }
 
-    function pickWithoutRepeat(key, list) {
-      let used = state.usedIndices[key] || [];
-      if (used.length >= list.length) used = [];
-      const avail = list.map((_, i) => i).filter(i => !used.includes(i));
-      const idx = avail[Math.floor(Math.random() * avail.length)];
-      used.push(idx);
-      state.usedIndices[key] = used;
-      return list[idx];
-    }
-
     function getSortedPlayers() {
       return Object.values(state.players || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
     }
@@ -556,80 +496,65 @@
       ta.remove();
     }
 
-    function renderQrCodeElement() {
-      const container = document.getElementById('qr-container');
-      if (!container || !state.roomCode) return;
-      container.innerHTML = '';
-      const url = getJoinUrl();
-      if (typeof QRCode !== 'undefined') {
-        try {
-          new QRCode(container, {
-            text: url,
-            width: 172,
-            height: 172,
-            colorDark: '#0b1340',
-            colorLight: '#ffffff',
-            correctLevel: QRCode.CorrectLevel.M
+    function buildMatchDeck(mode, singleGameId) {
+      const dbMap = {
+        animale: DB_ANIMALE,
+        bufale: DB_BUFALE_KIDS,
+        cartoni: DB_CARTONI,
+        mate: DB_MATE,
+        indovinelli: DB_INDOVINELLI
+      };
+
+      if (mode === 'mixed') {
+        // 2 domande per ciascuna delle 5 categorie = 10 round totali senza ripetizioni
+        const mixed = [];
+        KIDS_GAMES.forEach(g => {
+          const picked = shuffleArray(dbMap[g.id]).slice(0, 2);
+          picked.forEach(rawQ => {
+            mixed.push({
+              gameId: g.id,
+              question: g.id === 'bufale' ? { ...rawQ } : shuffleOptionsObject(rawQ)
+            });
           });
-          return;
-        } catch (e) {}
+        });
+        return shuffleArray(mixed);
+      } else {
+        // 8 domande senza ripetizioni della singola categoria scelta
+        const picked = shuffleArray(dbMap[singleGameId] || DB_ANIMALE).slice(0, 8);
+        return picked.map(rawQ => ({
+          gameId: singleGameId,
+          question: singleGameId === 'bufale' ? { ...rawQ } : shuffleOptionsObject(rawQ)
+        }));
       }
-      const img = document.createElement('img');
-      img.src = `https://api.qrserver.com/v1/create-qr-code/?size=176x176&data=${encodeURIComponent(url)}`;
-      img.alt = `QR ${state.roomCode}`;
-      img.className = 'w-44 h-44 block mx-auto';
-      container.appendChild(img);
     }
 
     // =========================================================================
-    // 7. SINCRONIZZAZIONE MQTT OVER SECURE WEBSOCKET (WSS)
+    // 6. ARCHITETTURA PEERJS ANTI-LOOP (HOST TV & CLIENT BAMBINO)
     // =========================================================================
-    function cleanupMqtt() {
-      clearInterval(state.heartbeatInterval);
-      state.heartbeatInterval = null;
-      if (state.mqttClient) {
-        try { state.mqttClient.end(true); } catch (e) {}
-        state.mqttClient = null;
+    function cleanupPeerResources() {
+      if (state.hostConn) {
+        try { state.hostConn.close(); } catch (e) {}
+        state.hostConn = null;
       }
-      state.connStatus = 'idle';
-    }
-
-    function topicState(code) { return `${TOPIC_ROOT}/${code}/state`; }
-    function topicAction(code) { return `${TOPIC_ROOT}/${code}/action`; }
-
-    function broadcastRoomState() {
-      if (state.isDemoMode || !state.roomData || !state.mqttClient || !state.mqttClient.connected) return;
-      state.roomData.timeLeft = state.timeLeft;
-      state.roomData.autoNextCountdown = state.autoNextCountdown;
-      const payload = JSON.stringify({
-        type: 'STATE_SYNC',
-        ts: Date.now(),
-        roomData: state.roomData,
-        players: state.players
+      Object.values(state.connections).forEach(c => {
+        try { c.close(); } catch (e) {}
       });
-      try {
-        state.mqttClient.publish(topicState(state.roomCode), payload, { qos: 0, retain: true });
-      } catch (e) {}
-    }
-
-    function publishAction(actionObj) {
-      if (!state.mqttClient || !state.mqttClient.connected || !state.roomCode) return false;
-      try {
-        state.mqttClient.publish(topicAction(state.roomCode), JSON.stringify({
-          ...actionObj,
-          ts: Date.now()
-        }), { qos: 0, retain: false });
-        return true;
-      } catch (e) {
-        return false;
+      state.connections = {};
+      if (state.peer) {
+        try { state.peer.destroy(); } catch (e) {}
+        state.peer = null;
       }
+      state.peerInitialized = false;
+      state.qrGeneratedForCode = '';
+      state.hasSentJoin = false;
+      state.peerStatus = 'idle';
     }
 
     function createInitialRoom(code) {
       return {
         code,
         status: 'lobby', // lobby | playing | podium
-        mode: 'single',  // single | mixed
+        mode: 'single',
         selectedGame: null,
         currentGame: null,
         phase: 'lobby',  // lobby | question | reveal
@@ -642,155 +567,335 @@
       };
     }
 
-    function connectMqttSession(role, brokerIdx = 0) {
-      if (typeof mqtt === 'undefined') {
-        state.connStatus = 'error';
-        state.connErrorMsg = 'Connessione Internet assente.';
+    // --- HOST TV: INIZIALIZZA PEER UNA SOLA VOLTA CON GUARDIA peerInitialized ---
+    function initTvHost() {
+      if (state.peerInitialized && state.peer && !state.peer.destroyed) {
+        return; // Guardia anti-loop: mai ricreare Peer se già attivo!
+      }
+      if (typeof Peer === 'undefined') {
+        state.peerStatus = 'error';
+        state.peerErrorMsg = 'Libreria PeerJS non disponibile. Verifica la connessione.';
         render();
         return;
       }
-      cleanupMqtt();
-      state.brokerIndex = brokerIdx % MQTT_BROKERS.length;
-      const broker = MQTT_BROKERS[state.brokerIndex];
-      state.connStatus = 'connecting';
-      state.connErrorMsg = '';
+
+      cleanupPeerResources();
+      state.peerInitialized = true;
+
+      const code = makeRoomCode();
+      state.roomCode = code;
+      state.isDemoMode = false;
+      state.players = {};
+      state.scoredRounds = {};
+      state.roomData = createInitialRoom(code);
+      state.peerStatus = 'creating';
+      state.peerErrorMsg = '';
+      state.view = 'host';
       render();
 
-      const clientId = `kids_${role}_${state.roomCode}_${Math.random().toString(36).substring(2, 8)}`;
-      const client = mqtt.connect(broker.url, {
-        clientId,
-        clean: true,
-        connectTimeout: 7000,
-        reconnectPeriod: 2500,
-        keepalive: 25
-      });
-      state.mqttClient = client;
-
-      let fallbackTimer = setTimeout(() => {
-        if (state.connStatus !== 'ready' && brokerIdx < MQTT_BROKERS.length - 1) {
-          connectMqttSession(role, brokerIdx + 1);
-        } else if (state.connStatus !== 'ready') {
-          state.connStatus = 'error';
-          state.connErrorMsg = 'Impossibile raggiungere il server. Riprova tra un attimo!';
-          render();
-        }
-      }, 7500);
-
-      client.on('connect', () => {
-        clearTimeout(fallbackTimer);
-        state.connStatus = 'ready';
-
-        if (role === 'tv') {
-          client.subscribe(topicAction(state.roomCode));
-          broadcastRoomState();
-          showToast(`Stanza "${state.roomCode}" pronta sulla TV!`, 'success');
-          state.heartbeatInterval = setInterval(() => broadcastRoomState(), 4000);
-          render();
-        } else {
-          client.subscribe(topicState(state.roomCode));
-          state.view = 'controller';
-          publishAction({
-            type: 'JOIN_KID',
-            playerId: state.playerId,
-            name: state.playerName,
-            avatar: state.playerAvatar
-          });
-          sfx.join();
-          showToast(`Sei entrato nella stanza ${state.roomCode}!`, 'success');
-          state.heartbeatInterval = setInterval(() => {
-            if (client.connected) {
-              publishAction({
-                type: 'PING_KID',
-                playerId: state.playerId,
-                name: state.playerName,
-                avatar: state.playerAvatar
-              });
-            }
-          }, 4500);
-          render();
+      const peer = new Peer(`${PEER_PREFIX}${code}`, {
+        debug: 0,
+        config: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' }
+          ]
         }
       });
+      state.peer = peer;
 
-      client.on('message', (topic, messageBuffer) => {
-        let msg = null;
-        try { msg = JSON.parse(messageBuffer.toString()); } catch (e) { return; }
-        if (!msg || typeof msg !== 'object') return;
-
-        if (role === 'tv' && topic === topicAction(state.roomCode)) {
-          onTvReceiveAction(msg);
-        } else if (role !== 'tv' && topic === topicState(state.roomCode)) {
-          onKidReceiveState(msg);
-        }
+      peer.on('open', () => {
+        state.peerStatus = 'ready';
+        const statusEl = document.getElementById('tv-status-pill');
+        if (statusEl) statusEl.textContent = '🟢 TV Pronta! Inquadra il QR Code';
+        ensureTvQrRenderedOnce();
+        showToast(`Stanza "${code}" pronta sulla TV!`, 'success');
       });
 
-      client.on('error', () => {
-        if (state.connStatus !== 'ready' && brokerIdx < MQTT_BROKERS.length - 1) {
-          clearTimeout(fallbackTimer);
-          connectMqttSession(role, brokerIdx + 1);
-        }
-      });
-    }
+      // Connessione entrante da un giocatore: NESSUN reload, NESSUN reset della lobby!
+      peer.on('connection', (conn) => {
+        if (!conn) return;
 
-    function onKidReceiveState(msg) {
-      if (msg.type !== 'STATE_SYNC' || !msg.roomData) return;
-      state.roomData = msg.roomData;
-      state.players = msg.players || {};
-      if (typeof msg.roomData.timeLeft === 'number') state.timeLeft = msg.roomData.timeLeft;
-      if (!state.players[state.playerId]) {
-        publishAction({
-          type: 'JOIN_KID',
-          playerId: state.playerId,
-          name: state.playerName,
-          avatar: state.playerAvatar
+        conn.on('data', (msg) => {
+          if (!msg || typeof msg !== 'object') return;
+          handleTvIncomingMessage(conn, msg);
         });
-      }
-      render();
+
+        conn.on('close', () => {
+          Object.keys(state.connections).forEach(pid => {
+            if (state.connections[pid] === conn) {
+              delete state.connections[pid];
+            }
+          });
+        });
+
+        conn.on('error', () => {
+          // Gestione silenziosa senza innescare ricaricamenti
+        });
+      });
+
+      peer.on('error', (err) => {
+        if (err && err.type === 'unavailable-id') {
+          state.peerInitialized = false;
+          initTvHost();
+          return;
+        }
+        if (state.peerStatus !== 'ready') {
+          state.peerStatus = 'error';
+          state.peerErrorMsg = 'Errore di rete PeerJS. Premi Riprova.';
+          render();
+        }
+      });
     }
 
-    function onTvReceiveAction(msg) {
-      if (msg.type === 'JOIN_KID' || msg.type === 'PING_KID') {
-        const pid = msg.playerId;
+    function ensureTvQrRenderedOnce() {
+      const box = document.getElementById('tv-qr-box');
+      if (!box || !state.roomCode) return;
+      if (state.qrGeneratedForCode === state.roomCode && box.children.length > 0) {
+        return; // Genera il QR Code UNA SOLA VOLTA per questo roomCode
+      }
+      state.qrGeneratedForCode = state.roomCode;
+      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(getJoinUrl())}`;
+      box.innerHTML = `<img src="${qrUrl}" alt="QR Stanza ${state.roomCode}" class="w-44 h-44 sm:w-48 sm:h-48 block mx-auto rounded-xl" />`;
+    }
+
+    function handleTvIncomingMessage(conn, msg) {
+      if (msg.type === 'JOIN') {
+        const pid = String(msg.playerId || '').trim();
         if (!pid) return;
+
         const isNew = !state.players[pid];
         const prev = state.players[pid] || {};
         state.players[pid] = {
           id: pid,
-          name: (msg.name || prev.name || 'Bimbo').slice(0, 14),
-          avatar: msg.avatar || prev.avatar || '🦁',
+          name: String(msg.name || prev.name || 'Bimbo').slice(0, 14),
+          avatar: msg.avatar || prev.avatar || '🦖',
           score: prev.score || 0,
           answer: prev.answer ?? null,
           answerTime: prev.answerTime ?? null,
           answeredRound: prev.answeredRound ?? null
         };
+        state.connections[pid] = conn;
+
         if (isNew) {
           sfx.join();
           showToast(`${state.players[pid].avatar} ${state.players[pid].name} è entrato in gioco!`, 'info');
         }
-        broadcastRoomState();
-        render();
+
+        // Aggiorna SOLO il contenitore dei badge giocatori nella lobby (senza rigenerare QR o lobby)
+        if (state.roomData?.status === 'lobby') {
+          updateTvLobbyPlayersContainerOnly();
+        } else {
+          render();
+        }
+
+        // Invia UNA SOLA VOLTA WELCOME_SYNC direttamente a questa connessione
+        sendDirect(conn, {
+          type: 'WELCOME_SYNC',
+          state: {
+            ...state.roomData,
+            timeLeft: state.timeLeft,
+            autoNextCountdown: state.autoNextCountdown
+          },
+          players: state.players
+        });
         return;
       }
 
-      if (msg.type === 'KID_ANSWER') {
+      if (msg.type === 'ANSWER') {
         handleKidAnswer(msg.playerId, msg.answer);
       }
     }
 
+    function sendDirect(conn, payload) {
+      if (!conn || !conn.open) return;
+      try {
+        conn.send(payload);
+      } catch (e) {}
+    }
+
+    function broadcastStateToPlayers() {
+      if (state.isDemoMode || !state.roomData) return;
+      const payload = {
+        type: 'STATE_UPDATE',
+        state: {
+          ...state.roomData,
+          timeLeft: state.timeLeft,
+          autoNextCountdown: state.autoNextCountdown
+        },
+        players: state.players
+      };
+      Object.values(state.connections).forEach(conn => {
+        sendDirect(conn, payload);
+      });
+    }
+
+    // --- CLIENT GIOCATORE: INVIA JOIN UNA SOLA VOLTA ALL'APERTURA ---
+    function joinTvRoomAsPlayer(rawCode, rawName, avatar) {
+      const code = (rawCode || '').trim().toUpperCase().replace(/[^A-Z]/g, '');
+      const name = (rawName || '').trim();
+      if (code.length !== 4) {
+        showToast("Scrivi le 4 lettere del codice sulla TV!", 'error');
+        return;
+      }
+      if (!name) {
+        showToast("Scrivi il tuo nome!", 'error');
+        return;
+      }
+      if (typeof Peer === 'undefined') {
+        state.peerStatus = 'error';
+        state.peerErrorMsg = 'PeerJS non disponibile. Controlla Internet.';
+        render();
+        return;
+      }
+
+      sfx.init();
+      cleanupPeerResources();
+
+      state.roomCode = code;
+      state.playerName = name.slice(0, 14);
+      state.playerAvatar = avatar;
+      state.isDemoMode = false;
+      state.hasSentJoin = false;
+      state.peerStatus = 'connecting';
+      state.peerErrorMsg = '';
+      render();
+
+      const peer = new Peer(undefined, {
+        debug: 0,
+        config: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' }
+          ]
+        }
+      });
+      state.peer = peer;
+
+      const timeoutId = setTimeout(() => {
+        if (state.peerStatus === 'connecting') {
+          cleanupPeerResources();
+          state.peerStatus = 'error';
+          state.peerErrorMsg = `Stanza "${code}" non trovata o TV non ancora aperta. Controlla le 4 lettere!`;
+          render();
+        }
+      }, 9000);
+
+      peer.on('open', () => {
+        const conn = peer.connect(`${PEER_PREFIX}${code}`, { reliable: true });
+        state.hostConn = conn;
+
+        conn.on('open', () => {
+          clearTimeout(timeoutId);
+          state.peerStatus = 'connected';
+          state.view = 'controller';
+
+          // Guardia hasSentJoin: invia JOIN UNA SOLA VOLTA!
+          if (!state.hasSentJoin) {
+            state.hasSentJoin = true;
+            sendDirect(conn, {
+              type: 'JOIN',
+              playerId: state.playerId,
+              name: state.playerName,
+              avatar: state.playerAvatar
+            });
+          }
+
+          sfx.join();
+          showToast(`Connesso alla stanza ${code}!`, 'success');
+          render();
+        });
+
+        conn.on('data', (msg) => {
+          if (!msg || typeof msg !== 'object') return;
+          // Aggiorna lo stato locale senza mai inviare alcun eco indietro alla TV
+          if (msg.type === 'WELCOME_SYNC' || msg.type === 'STATE_UPDATE') {
+            if (msg.state) state.roomData = msg.state;
+            if (msg.players) state.players = msg.players;
+            if (typeof msg.state?.timeLeft === 'number') {
+              state.timeLeft = msg.state.timeLeft;
+            }
+            render();
+          }
+        });
+
+        conn.on('close', () => {
+          clearTimeout(timeoutId);
+          state.hasSentJoin = false;
+          state.peerStatus = 'error';
+          state.peerErrorMsg = 'Collegamento con la TV chiuso.';
+          state.view = 'player';
+          render();
+        });
+
+        conn.on('error', () => {
+          clearTimeout(timeoutId);
+          state.hasSentJoin = false;
+          state.peerStatus = 'error';
+          state.peerErrorMsg = 'Errore di comunicazione con la TV.';
+          state.view = 'player';
+          render();
+        });
+      });
+
+      peer.on('error', (err) => {
+        clearTimeout(timeoutId);
+        state.hasSentJoin = false;
+        state.peerStatus = 'error';
+        state.peerErrorMsg = err?.type === 'peer-unavailable'
+          ? `Nessuna TV trovata con il codice "${code}". Controlla le 4 lettere!`
+          : 'Errore di rete durante il collegamento.';
+        state.view = 'player';
+        render();
+      });
+    }
+
+    function updateTvLobbyPlayersContainerOnly() {
+      const countEl = document.getElementById('tv-kids-count');
+      const listEl = document.getElementById('tv-kids-pills-container');
+      const kids = getSortedPlayers();
+      if (countEl) countEl.textContent = `Bambini Connessi (${kids.length})`;
+      if (!listEl) return;
+
+      if (kids.length === 0) {
+        listEl.innerHTML = `
+          <div class="py-8 text-center text-sky-200 border-2 border-dashed border-white/20 rounded-2xl">
+            <div class="text-5xl mb-2 animate-bounce">📱</div>
+            <p class="font-extrabold text-base">In attesa che i bambini entrino dai loro telefoni...</p>
+          </div>
+        `;
+      } else {
+        listEl.innerHTML = `
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            ${kids.map(k => `
+              <div class="flex items-center gap-3 p-3 rounded-2xl bg-white/15 border-2 border-emerald-300/60 animate-kids-pop">
+                <span class="text-4xl">${k.avatar}</span>
+                <div class="min-w-0">
+                  <div class="font-black text-white text-lg truncate">${k.name}</div>
+                  <div class="text-xs font-extrabold text-yellow-300">${k.score || 0} pt</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+    }
+
     // =========================================================================
-    // 8. REGIA AUTOMATICA DELLA TV (ZERO PRESENTATORE!)
+    // 7. REGIA 100% AUTOMATICA DELLA TV (ZERO PRESENTATORE)
     // =========================================================================
     function stopAllTimers() {
       clearInterval(state.timerInterval);
-      clearInterval(state.autoNextTimeout);
+      clearInterval(state.autoNextInterval);
       state.timerInterval = null;
-      state.autoNextTimeout = null;
+      state.autoNextInterval = null;
     }
 
-    function patchTvRoom(updates) {
+    function patchTvRoomAndSync(updates) {
       state.roomData = { ...state.roomData, ...updates };
       state.roomData.timeLeft = state.timeLeft;
       state.roomData.autoNextCountdown = state.autoNextCountdown;
-      broadcastRoomState();
+      broadcastStateToPlayers();
       render();
     }
 
@@ -802,24 +907,26 @@
       });
     }
 
-    function startKidsMatch(mode, gameId = null, totalRounds = 10) {
+    function startKidsMatch(mode, singleGameId = null) {
       const kidsList = Object.values(state.players);
       if (kidsList.length === 0) {
-        showToast("Aspetta che almeno un bambino entri dal telefono!", 'warn');
+        showToast("Aspetta che almeno 1 bambino sia connesso!", 'warn');
         return;
       }
+
       sfx.init();
       sfx.fanfare();
       stopAllTimers();
       state.scoredRounds = {};
+      state.matchDeck = buildMatchDeck(mode, singleGameId);
       Object.values(state.players).forEach(p => { p.score = 0; });
 
       state.roomData = {
         ...createInitialRoom(state.roomCode),
         status: 'playing',
         mode,
-        selectedGame: gameId,
-        totalRounds,
+        selectedGame: singleGameId,
+        totalRounds: state.matchDeck.length,
         roundNumber: 0
       };
       launchNextAutoRound();
@@ -831,42 +938,24 @@
       if (!r) return;
 
       const nextRound = (r.roundNumber || 0) + 1;
-      if (nextRound > (r.totalRounds || 10)) {
+      if (nextRound > state.matchDeck.length) {
         finishMatchToPodium();
         return;
       }
 
       clearKidsAnswers();
-
-      let gameId = r.selectedGame;
-      if (r.mode === 'mixed' || !gameId) {
-        const gameCycle = KIDS_GAMES[(nextRound - 1) % KIDS_GAMES.length];
-        gameId = gameCycle.id;
-      }
-
-      let qObj = null;
-      if (gameId === 'animale') {
-        qObj = shuffleOptionsObject(pickWithoutRepeat('animale', DB_ANIMALE));
-      } else if (gameId === 'bufale') {
-        qObj = pickWithoutRepeat('bufale', DB_BUFALE_KIDS);
-      } else if (gameId === 'cartoni') {
-        qObj = shuffleOptionsObject(pickWithoutRepeat('cartoni', DB_CARTONI));
-      } else if (gameId === 'mate') {
-        qObj = shuffleOptionsObject(pickWithoutRepeat('mate', DB_MATE));
-      } else if (gameId === 'indovinelli') {
-        qObj = shuffleOptionsObject(pickWithoutRepeat('indovinelli', DB_INDOVINELLI));
-      }
+      const card = state.matchDeck[nextRound - 1];
 
       sfx.pop();
       state.timeLeft = 20;
       state.autoNextCountdown = 0;
 
-      patchTvRoom({
+      patchTvRoomAndSync({
         status: 'playing',
-        currentGame: gameId,
+        currentGame: card.gameId,
         phase: 'question',
         roundNumber: nextRound,
-        questionData: qObj,
+        questionData: card.question,
         roundAwards: {}
       });
 
@@ -878,7 +967,6 @@
           if (pill) pill.textContent = `${state.timeLeft}s`;
           const bar = document.getElementById('tv-timer-bar');
           if (bar) bar.style.width = `${(state.timeLeft / 20) * 100}%`;
-          if (state.timeLeft % 3 === 0) broadcastRoomState();
         } else {
           clearInterval(state.timerInterval);
           autoRevealCurrentRound();
@@ -891,6 +979,7 @@
       const kid = state.players[pid];
       if (!r || r.status !== 'playing' || r.phase !== 'question' || !kid) return;
 
+      // Blocco doppia risposta nello stesso round
       if (kid.answeredRound === r.roundNumber && kid.answer !== null && kid.answer !== undefined) {
         return;
       }
@@ -900,9 +989,10 @@
       kid.answeredRound = r.roundNumber;
       sfx.pop();
 
-      broadcastRoomState();
+      broadcastStateToPlayers();
       render();
 
+      // Auto-Reveal immediato quando TUTTI i bambini connessi hanno risposto
       const allKids = Object.values(state.players);
       const allAnswered = allKids.length > 0 && allKids.every(k => k.answer !== null && k.answer !== undefined);
       if (allAnswered) {
@@ -919,17 +1009,19 @@
       const r = state.roomData;
       if (!r || r.status !== 'playing') return;
 
-      const token = `kids_round_${r.roundNumber}`;
-      if (r.phase === 'reveal' || state.scoredRounds[token]) {
+      // Guardia anti-doppio conteggio (scoredRounds)
+      const roundIndex = r.roundNumber;
+      if (r.phase === 'reveal' || state.scoredRounds[roundIndex]) {
         return;
       }
-      state.scoredRounds[token] = true;
+      state.scoredRounds[roundIndex] = true;
       clearInterval(state.timerInterval);
 
       const q = r.questionData;
       const allKids = Object.values(state.players);
       const targetAnswer = r.currentGame === 'bufale' ? (q.isTrue ? 'VERO' : 'FALSO') : q.correct;
 
+      // Primo più veloce che indovina = +150 pt (100 base + 50 speed bonus), tutti gli altri che indovinano = +100 pt
       const winners = allKids
         .filter(k => k.answer === targetAnswer)
         .sort((a, b) => (a.answerTime || 0) - (b.answerTime || 0));
@@ -943,24 +1035,26 @@
 
       if (winners.length > 0) {
         sfx.correct();
-        launchCelebrationStars(55);
+        fireKidsConfetti(false);
       } else {
         sfx.gentleWrong();
       }
 
       state.autoNextCountdown = 5;
-      patchTvRoom({
+      patchTvRoomAndSync({
         phase: 'reveal',
         roundAwards
       });
 
-      state.autoNextTimeout = setInterval(() => {
+      state.autoNextInterval = setInterval(() => {
         if (state.autoNextCountdown > 1) {
           state.autoNextCountdown -= 1;
           const nextLbl = document.getElementById('tv-next-countdown');
           if (nextLbl) nextLbl.textContent = `${state.autoNextCountdown}s`;
+          const revBar = document.getElementById('tv-reveal-bar');
+          if (revBar) revBar.style.width = `${(state.autoNextCountdown / 5) * 100}%`;
         } else {
-          clearInterval(state.autoNextTimeout);
+          clearInterval(state.autoNextInterval);
           launchNextAutoRound();
         }
       }, 1000);
@@ -969,17 +1063,17 @@
     function finishMatchToPodium() {
       stopAllTimers();
       sfx.fanfare();
-      launchCelebrationStars(130);
-      patchTvRoom({
+      fireKidsConfetti(true);
+      patchTvRoomAndSync({
         status: 'podium',
         phase: 'podium'
       });
     }
 
-    function backToKidsLobby() {
+    function backToTvGameSelector() {
       stopAllTimers();
       clearKidsAnswers();
-      patchTvRoom({
+      patchTvRoomAndSync({
         status: 'lobby',
         phase: 'lobby',
         currentGame: null,
@@ -988,53 +1082,18 @@
     }
 
     // =========================================================================
-    // 9. AVVIO RUOLI & DEMO LOCALE (TV + 2 BAMBINI)
+    // 8. MODALITÀ DEMO 1 SCHERMO (TV + LEO 🦖 & SOFIA 🦄)
     // =========================================================================
-    function startTvAutomaticHost() {
-      sfx.init();
-      sfx.fanfare();
-      stopAllTimers();
-      cleanupMqtt();
-      const code = makeRoomCode();
-      state.roomCode = code;
-      state.isDemoMode = false;
-      state.players = {};
-      state.scoredRounds = {};
-      state.roomData = createInitialRoom(code);
-      state.view = 'tv';
-      render();
-      connectMqttSession('tv', 0);
-    }
-
-    function joinAsKid(rawCode, rawName, avatar) {
-      const code = (rawCode || '').trim().toUpperCase().replace(/[^A-Z]/g, '');
-      const name = (rawName || '').trim();
-      if (code.length !== 4) {
-        showToast("Scrivi le 4 lettere del codice sulla TV!", 'error');
-        return;
-      }
-      if (!name) {
-        showToast("Scrivi il tuo nome!", 'error');
-        return;
-      }
-      sfx.init();
-      state.roomCode = code;
-      state.playerName = name.slice(0, 14);
-      state.playerAvatar = avatar;
-      state.isDemoMode = false;
-      connectMqttSession('kid', 0);
-    }
-
     function startKidsDemoMode() {
       sfx.init();
       sfx.fanfare();
       stopAllTimers();
-      cleanupMqtt();
+      cleanupPeerResources();
 
       state.roomCode = 'KIDS';
       state.isDemoMode = true;
       state.view = 'demo';
-      state.demoTab = 'tv';
+      state.demoTab = 'host';
       state.scoredRounds = {};
       state.roomData = createInitialRoom('KIDS');
       state.players = {
@@ -1046,38 +1105,40 @@
     }
 
     // =========================================================================
-    // 10. RENDERING SCHERMATE PRINCIPALI
+    // 9. RENDERING SCHERMATE UI
     // =========================================================================
     function render() {
       const app = document.getElementById('app');
       if (!app) return;
 
       if (state.view === 'landing') {
-        app.innerHTML = renderLandingKids();
-        bindLandingKids();
-      } else if (state.view === 'join') {
-        app.innerHTML = renderJoinKids();
-        bindJoinKids();
-      } else if (state.view === 'tv') {
-        app.innerHTML = renderTvAutoScreen(false);
-        bindTvAutoScreen();
-        if (state.roomData?.status === 'lobby') renderQrCodeElement();
+        app.innerHTML = renderLandingScreen();
+        bindLandingEvents();
+      } else if (state.view === 'player') {
+        app.innerHTML = renderPlayerJoinScreen();
+        bindPlayerJoinEvents();
+      } else if (state.view === 'host') {
+        app.innerHTML = renderTvHostScreen(false);
+        bindTvHostEvents();
+        if (state.roomData?.status === 'lobby' && state.peerStatus === 'ready') {
+          ensureTvQrRenderedOnce();
+        }
       } else if (state.view === 'controller') {
-        app.innerHTML = renderKidPhoneScreen(state.playerId);
-        bindKidPhone(state.playerId);
+        app.innerHTML = renderKidControllerScreen(state.playerId);
+        bindKidKeypadEvents(state.playerId);
       } else if (state.view === 'demo') {
-        app.innerHTML = renderDemoKidsWorkspace();
-        bindDemoKidsWorkspace();
+        app.innerHTML = renderDemoSplitScreen();
+        bindDemoEvents();
       }
     }
 
-    // --- HOME PAGE ---
-    function renderLandingKids() {
+    // --- SCHERMATA INIZIALE ---
+    function renderLandingScreen() {
       return `
         <div class="flex-1 flex flex-col items-center justify-center p-4 sm:p-8">
           <div class="max-w-4xl w-full text-center space-y-6">
             <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-yellow-400/20 border-2 border-yellow-300 text-yellow-200 text-xs sm:text-sm font-black tracking-wide uppercase">
-              <span>🎈</span> EDITION BAMBINI 6-10 ANNI • 100% AUTOMATICO <span>🎈</span>
+              <span>🎈</span> BAMBINI 6-10 ANNI • 100% AUTOMATICO SENZA PRESENTATORE <span>🎈</span>
             </div>
 
             <h1 class="text-4xl sm:text-6xl md:text-7xl font-black tracking-tight uppercase leading-none">
@@ -1086,33 +1147,33 @@
             </h1>
 
             <p class="text-sky-100 text-base sm:text-xl max-w-2xl mx-auto font-bold">
-              Nessun presentatore serve! La TV mostra le domande, conta il tempo e premia i più veloci, mentre i bambini rispondono dal telefono!
+              La TV fa tutto da sola: mostra le domande, conta il tempo e premia i più veloci! I bambini rispondono dal telefono con pulsanti giganti colorati!
             </p>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-3xl mx-auto pt-2">
-              <button id="btn-kids-tv" class="btn-bounce kids-card border-glow-yellow p-6 sm:p-8 rounded-3xl text-left hover:bg-yellow-400/10 cursor-pointer flex flex-col justify-between">
+              <button id="btn-role-tv" class="btn-3d kids-card border-glow-yellow p-6 sm:p-8 rounded-3xl text-left hover:bg-yellow-400/10 cursor-pointer flex flex-col justify-between">
                 <div>
                   <div class="flex items-center justify-between mb-3">
                     <span class="text-5xl">📺</span>
                     <span class="px-3 py-1 rounded-full text-xs font-black bg-yellow-300 text-slate-950 uppercase">1. Per la TV</span>
                   </div>
-                  <h2 class="text-2xl sm:text-3xl font-black text-yellow-300">SCHERMO TV (REGIA AUTOMATICA)</h2>
+                  <h2 class="text-2xl sm:text-3xl font-black text-yellow-300">SCHERMO TV (AUTOMATICO)</h2>
                   <p class="text-sky-100 text-sm sm:text-base mt-2 font-semibold">
-                    Crea la stanza con il QR Code e lascia che la TV conduca la partita e la classifica in automatico!
+                    Crea la stanza con il QR Code e lascia che la TV conduca la partita e la classifica da sola!
                   </p>
                 </div>
-                <div class="mt-5 text-sm font-black text-yellow-300 uppercase">Crea la partita →</div>
+                <div class="mt-5 text-sm font-black text-yellow-300 uppercase">Apri Schermo TV →</div>
               </button>
 
-              <button id="btn-kids-join" class="btn-bounce kids-card border-glow-cyan p-6 sm:p-8 rounded-3xl text-left hover:bg-sky-400/10 cursor-pointer flex flex-col justify-between">
+              <button id="btn-role-player" class="btn-3d kids-card border-glow-cyan p-6 sm:p-8 rounded-3xl text-left hover:bg-sky-400/10 cursor-pointer flex flex-col justify-between">
                 <div>
                   <div class="flex items-center justify-between mb-3">
                     <span class="text-5xl">📱</span>
                     <span class="px-3 py-1 rounded-full text-xs font-black bg-sky-300 text-slate-950 uppercase">2. Per i Bambini</span>
                   </div>
-                  <h2 class="text-2xl sm:text-3xl font-black text-sky-300">GIOCATORE (PULSANTIERA)</h2>
+                  <h2 class="text-2xl sm:text-3xl font-black text-sky-300">GIOCATORE (BAMBINO)</h2>
                   <p class="text-sky-100 text-sm sm:text-base mt-2 font-semibold">
-                    Scrivi le 4 lettere della TV, scegli il tuo animale preferito e usa i tasti giganti colorati!
+                    Scrivi le 4 lettere della TV, scegli il tuo avatar preferito e rispondi coi tasti giganti!
                   </p>
                 </div>
                 <div class="mt-5 text-sm font-black text-sky-300 uppercase">Entra a giocare →</div>
@@ -1120,8 +1181,8 @@
             </div>
 
             <div class="pt-1">
-              <button id="btn-kids-demo" class="btn-bounce inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl bg-white/15 hover:bg-white/25 border-2 border-white/30 text-white font-extrabold text-sm sm:text-base cursor-pointer">
-                <span>🎮</span> PROVA SUBITO (DEMO 1 SCHERMO: TV + LEO & SOFIA)
+              <button id="btn-role-demo" class="btn-3d inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl bg-white/15 hover:bg-white/25 border-2 border-white/30 text-white font-extrabold text-sm sm:text-base cursor-pointer">
+                <span>🎮</span> Demo 1 Schermo (Leo 🦖 &amp; Sofia 🦄)
               </button>
             </div>
 
@@ -1138,67 +1199,70 @@
       `;
     }
 
-    function bindLandingKids() {
-      document.getElementById('btn-kids-tv')?.addEventListener('click', startTvAutomaticHost);
-      document.getElementById('btn-kids-join')?.addEventListener('click', () => {
+    function bindLandingEvents() {
+      document.getElementById('btn-role-tv')?.addEventListener('click', () => {
         sfx.init();
-        state.connStatus = 'idle';
-        state.connErrorMsg = '';
-        state.view = 'join';
+        initTvHost();
+      });
+      document.getElementById('btn-role-player')?.addEventListener('click', () => {
+        sfx.init();
+        state.peerStatus = 'idle';
+        state.peerErrorMsg = '';
+        state.view = 'player';
         render();
       });
-      document.getElementById('btn-kids-demo')?.addEventListener('click', startKidsDemoMode);
+      document.getElementById('btn-role-demo')?.addEventListener('click', startKidsDemoMode);
     }
 
-    // --- SCHERMATA INGRESSO BAMBINO ---
-    function renderJoinKids() {
+    // --- SCHERMATA INGRESSO GIOCATORE ---
+    function renderPlayerJoinScreen() {
       return `
         <div class="flex-1 flex flex-col items-center justify-center p-4">
           <div class="kids-card border-glow-cyan w-full max-w-md rounded-3xl p-6 sm:p-8 space-y-5 animate-kids-pop">
             <div class="flex items-center justify-between">
-              <button id="btn-kjoin-back" class="text-sky-200 hover:text-white text-sm font-extrabold cursor-pointer">← Indietro</button>
+              <button id="btn-pjoin-back" class="text-sky-200 hover:text-white text-sm font-extrabold cursor-pointer">← Indietro</button>
               <span class="text-xs font-black uppercase text-yellow-300">Kids Edition</span>
             </div>
 
             <div class="text-center">
               <div class="text-5xl mb-1">🚀</div>
               <h1 class="text-3xl font-black text-yellow-300 uppercase">ENTRA IN SQUADRA!</h1>
-              <p class="text-sky-100 text-sm font-bold mt-1">Chiedi o leggi le 4 lettere grandi sulla TV</p>
+              <p class="text-sky-100 text-sm font-bold mt-1">Leggi le 4 lettere grandi sulla TV</p>
             </div>
 
-            ${state.connStatus === 'error' ? `
+            ${state.peerStatus === 'error' ? `
               <div class="p-3.5 rounded-2xl bg-rose-500/25 border-2 border-rose-400 text-rose-100 text-xs font-extrabold text-center">
-                ⚠️ ${state.connErrorMsg}
+                ⚠️ ${state.peerErrorMsg}
               </div>
             ` : ''}
 
             <div class="space-y-4">
               <div>
                 <label class="block text-xs font-black uppercase tracking-wider text-sky-200 mb-1.5">Codice Stanza TV (4 Lettere)</label>
-                <input id="inp-kcode" type="text" maxlength="4" value="${state.roomCode}" placeholder="KIDS"
+                <input id="inp-pcode" type="text" maxlength="4" value="${state.roomCode}" placeholder="KIDS"
                   class="w-full text-center text-3xl font-black tracking-[0.35em] uppercase py-3.5 px-4 rounded-2xl bg-slate-950/90 border-2 border-yellow-400 text-yellow-300 focus:outline-none" />
               </div>
 
               <div>
                 <label class="block text-xs font-black uppercase tracking-wider text-sky-200 mb-1.5">Il tuo Nome</label>
-                <input id="inp-kname" type="text" maxlength="14" value="${state.playerName}" placeholder="Scrivi il tuo nome..."
+                <input id="inp-pname" type="text" maxlength="14" value="${state.playerName}" placeholder="Scrivi il tuo nome..."
                   class="w-full text-xl font-extrabold py-3.5 px-4 rounded-2xl bg-slate-950/90 border-2 border-white/25 text-white focus:outline-none focus:border-sky-400" />
               </div>
 
               <div>
-                <label class="block text-xs font-black uppercase tracking-wider text-sky-200 mb-1.5">Scegli il tuo Amico Animale</label>
-                <div class="grid grid-cols-8 gap-1.5 bg-slate-950/75 p-2.5 rounded-2xl border border-white/15">
+                <label class="block text-xs font-black uppercase tracking-wider text-sky-200 mb-1.5">Scegli il tuo Avatar</label>
+                <div class="grid grid-cols-4 gap-2.5 bg-slate-950/75 p-3 rounded-2xl border border-white/15">
                   ${KIDS_AVATARS.map(av => `
-                    <button type="button" data-kav="${av}" class="kav-btn text-2xl p-1.5 rounded-xl transition cursor-pointer ${state.playerAvatar === av ? 'bg-yellow-300 scale-115 shadow-lg' : 'hover:bg-white/15'}">
+                    <button type="button" data-pav="${av}" class="pav-btn text-4xl p-2 rounded-2xl transition cursor-pointer ${state.playerAvatar === av ? 'bg-yellow-300 scale-110 shadow-lg' : 'hover:bg-white/15'}">
                       ${av}
                     </button>
                   `).join('')}
                 </div>
               </div>
 
-              <button id="btn-kjoin-go" ${state.connStatus === 'connecting' ? 'disabled' : ''}
-                class="btn-bounce w-full py-4 rounded-2xl gold-pill text-slate-950 font-kids font-black text-xl uppercase tracking-wide shadow-xl cursor-pointer disabled:opacity-60">
-                ${state.connStatus === 'connecting' ? 'STO ENTRANDO... ⏳' : 'SONO PRONTO! 🎮'}
+              <button id="btn-pjoin-go" ${state.peerStatus === 'connecting' ? 'disabled' : ''}
+                class="btn-3d w-full py-4 rounded-2xl gold-pill text-slate-950 font-kids font-black text-xl uppercase tracking-wide cursor-pointer disabled:opacity-60">
+                ${state.peerStatus === 'connecting' ? 'CONNESSIONE ALLA TV... ⏳' : 'ENTRA A GIOCARE! 🎮'}
               </button>
             </div>
           </div>
@@ -1206,30 +1270,30 @@
       `;
     }
 
-    function bindJoinKids() {
-      document.getElementById('btn-kjoin-back')?.addEventListener('click', () => {
-        cleanupMqtt();
+    function bindPlayerJoinEvents() {
+      document.getElementById('btn-pjoin-back')?.addEventListener('click', () => {
+        cleanupPeerResources();
         state.view = 'landing';
         render();
       });
-      document.querySelectorAll('.kav-btn').forEach(b => {
+      document.querySelectorAll('.pav-btn').forEach(b => {
         b.addEventListener('click', () => {
-          state.playerAvatar = b.getAttribute('data-kav');
+          state.playerAvatar = b.getAttribute('data-pav');
           sfx.pop();
           render();
         });
       });
-      document.getElementById('btn-kjoin-go')?.addEventListener('click', () => {
-        const c = document.getElementById('inp-kcode')?.value || '';
-        const n = document.getElementById('inp-kname')?.value || '';
-        joinAsKid(c, n, state.playerAvatar);
+      document.getElementById('btn-pjoin-go')?.addEventListener('click', () => {
+        const c = document.getElementById('inp-pcode')?.value || '';
+        const n = document.getElementById('inp-pname')?.value || '';
+        joinTvRoomAsPlayer(c, n, state.playerAvatar);
       });
     }
 
     // =========================================================================
-    // 11. SCHERMO TV AUTOMATICO (FA TUTTO DA SOLO!)
+    // 10. SCHERMO TV (REGIA 100% AUTOMATICA)
     // =========================================================================
-    function renderTvAutoScreen(isDemo) {
+    function renderTvHostScreen(isDemo) {
       const r = state.roomData;
       const kids = getSortedPlayers();
       const gameMeta = KIDS_GAMES.find(g => g.id === r?.currentGame);
@@ -1239,7 +1303,7 @@
           <header class="px-4 sm:px-8 py-3.5 bg-slate-950/85 border-b-2 border-white/15 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               ${!isDemo ? `
-                <button id="btn-ktv-exit" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-black uppercase cursor-pointer">
+                <button id="btn-tv-exit" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-black uppercase cursor-pointer">
                   ✕ Esci
                 </button>
               ` : ''}
@@ -1259,11 +1323,11 @@
               ` : ''}
 
               ${r.status === 'playing' ? `
-                <button id="btn-tv-skip-round" class="btn-bounce px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-black text-sky-200 uppercase cursor-pointer">
+                <button id="btn-tv-skip" class="btn-3d px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-black text-sky-200 uppercase cursor-pointer">
                   ${r.phase === 'question' ? '⏭️ Svela Ora' : '⏭️ Prossima'}
                 </button>
-                <button id="btn-tv-back-lobby" class="btn-bounce px-3 py-1.5 rounded-xl bg-amber-400/20 border border-amber-300 text-xs font-black text-yellow-200 uppercase cursor-pointer">
-                  🏠 Menu
+                <button id="btn-tv-menu" class="btn-3d px-3 py-1.5 rounded-xl bg-amber-400/20 border border-amber-300 text-xs font-black text-yellow-200 uppercase cursor-pointer">
+                  🏠 Menu Giochi
                 </button>
               ` : ''}
 
@@ -1271,7 +1335,7 @@
                 ${state.roomCode}
               </div>
 
-              <button id="btn-kaudio-toggle" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-sm cursor-pointer">
+              <button id="btn-tv-mute" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-sm cursor-pointer">
                 ${sfx.muted ? '🔇' : '🔊'}
               </button>
             </div>
@@ -1284,21 +1348,32 @@
           ` : ''}
 
           <main class="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto flex flex-col justify-center">
-            ${r.status === 'lobby' ? renderTvKidsLobby(kids, isDemo) : ''}
-            ${r.status === 'playing' ? renderTvKidsRound(r, kids) : ''}
-            ${r.status === 'podium' ? renderTvKidsPodium(kids) : ''}
+            ${r.status === 'lobby' ? renderTvLobbyView(kids, isDemo) : ''}
+            ${r.status === 'playing' ? renderTvRoundView(r, kids) : ''}
+            ${r.status === 'podium' ? renderTvPodiumView(kids) : ''}
           </main>
         </div>
       `;
     }
 
-    function renderTvKidsLobby(kids, isDemo) {
+    function renderTvLobbyView(kids, isDemo) {
+      const statusTxt = isDemo
+        ? '🎮 Demo Locale Pronta'
+        : (state.peerStatus === 'ready' ? '🟢 TV Pronta! Inquadra il QR Code' : '⏳ Preparazione stanza...');
+
       return `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center animate-kids-pop">
           <div class="lg:col-span-5 kids-card border-glow-yellow rounded-3xl p-6 sm:p-8 text-center space-y-4">
-            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-400/20 text-emerald-200 text-xs font-black uppercase">
-              ${isDemo ? '🎮 Demo Locale Pronta' : (state.connStatus === 'ready' ? '🟢 TV Pronta per i Bambini' : '⏳ Connessione...')}
+            <div id="tv-status-pill" class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-400/20 text-emerald-200 text-xs font-black uppercase">
+              ${statusTxt}
             </div>
+
+            ${state.peerStatus === 'error' ? `
+              <div class="p-3 rounded-2xl bg-rose-500/25 border border-rose-400 text-xs font-bold text-rose-100">
+                ${state.peerErrorMsg}
+                <button id="btn-tv-retry" class="mt-2 px-3 py-1 rounded-lg bg-rose-500 text-white font-black uppercase cursor-pointer">Riprova</button>
+              </div>
+            ` : ''}
 
             <h2 class="text-xl font-black text-white">CODICE STANZA</h2>
             <div class="py-3.5 px-6 rounded-2xl bg-slate-950 border-3 border-yellow-300 font-kids text-5xl sm:text-6xl font-black tracking-[0.25em] text-yellow-300">
@@ -1307,12 +1382,14 @@
 
             ${!isDemo ? `
               <div class="bg-white p-3 rounded-2xl inline-block mx-auto shadow-lg">
-                <div id="qr-container" class="w-44 h-44 flex items-center justify-center"></div>
+                <div id="tv-qr-box" class="w-44 h-44 sm:w-48 sm:h-48 flex items-center justify-center text-slate-900 text-xs font-bold">
+                  Generazione QR...
+                </div>
               </div>
               <p class="text-xs sm:text-sm text-sky-100 font-bold">
                 Inquadra il QR Code con smartphone o tablet dei bambini!
               </p>
-              <button id="btn-kcopy-link" class="btn-bounce w-full py-2.5 px-4 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-black text-sky-200 uppercase cursor-pointer">
+              <button id="btn-tv-copy" class="btn-3d w-full py-2.5 px-4 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-black text-sky-200 uppercase cursor-pointer">
                 📋 Copia Link Invito Bambini
               </button>
             ` : `
@@ -1325,43 +1402,43 @@
           <div class="lg:col-span-7 space-y-5">
             <div class="kids-card rounded-3xl p-6">
               <div class="flex items-center justify-between mb-4">
-                <h3 class="text-xl sm:text-2xl font-black text-white uppercase">Bambini Pronti (${kids.length})</h3>
-                <span class="text-xs font-black text-yellow-300 uppercase">+150 PT al 1° veloce • +100 PT agli altri</span>
+                <h3 id="tv-kids-count" class="text-xl sm:text-2xl font-black text-white uppercase">Bambini Connessi (${kids.length})</h3>
+                <span class="text-xs font-black text-yellow-300 uppercase">⚡ +150 PT al 1° • ⭐ +100 PT agli altri</span>
               </div>
 
-              ${kids.length === 0 ? `
-                <div class="py-8 text-center text-sky-200 border-2 border-dashed border-white/20 rounded-2xl">
-                  <div class="text-5xl mb-2 animate-bounce">📱</div>
-                  <p class="font-extrabold text-base">Aspettiamo che i bambini entrino dai loro telefoni...</p>
-                </div>
-              ` : `
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  ${kids.map(k => `
-                    <div class="flex items-center gap-3 p-3 rounded-2xl bg-white/15 border-2 border-emerald-300/60 animate-kids-pop">
-                      <span class="text-4xl">${k.avatar}</span>
-                      <div class="min-w-0">
-                        <div class="font-black text-white text-lg truncate">${k.name}</div>
-                        <div class="text-xs font-extrabold text-yellow-300">${k.score || 0} pt</div>
+              <div id="tv-kids-pills-container">
+                ${kids.length === 0 ? `
+                  <div class="py-8 text-center text-sky-200 border-2 border-dashed border-white/20 rounded-2xl">
+                    <div class="text-5xl mb-2 animate-bounce">📱</div>
+                    <p class="font-extrabold text-base">In attesa che i bambini entrino dai loro telefoni...</p>
+                  </div>
+                ` : `
+                  <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    ${kids.map(k => `
+                      <div class="flex items-center gap-3 p-3 rounded-2xl bg-white/15 border-2 border-emerald-300/60 animate-kids-pop">
+                        <span class="text-4xl">${k.avatar}</span>
+                        <div class="min-w-0">
+                          <div class="font-black text-white text-lg truncate">${k.name}</div>
+                          <div class="text-xs font-extrabold text-yellow-300">${k.score || 0} pt</div>
+                        </div>
                       </div>
-                    </div>
-                  `).join('')}
-                </div>
-              `}
+                    `).join('')}
+                  </div>
+                `}
+              </div>
             </div>
 
             <div class="kids-card border-glow-cyan rounded-3xl p-6 space-y-4">
-              <div class="text-center sm:text-left">
-                <h3 class="text-xl font-black text-yellow-300 uppercase">Scegli come iniziare (Fa tutto la TV!):</h3>
-              </div>
+              <h3 class="text-xl font-black text-yellow-300 uppercase">Avvia la Partita Automatica:</h3>
 
-              <button id="btn-start-mixed-10" class="btn-bounce w-full py-4 px-5 rounded-2xl gold-pill text-slate-950 font-kids font-black text-lg sm:text-xl uppercase shadow-xl flex items-center justify-between cursor-pointer">
-                <span>🌟 PARTITA MISTA AUTOMATICA (10 ROUND)</span>
+              <button id="btn-start-mixed" class="btn-3d w-full py-4 px-5 rounded-2xl gold-pill text-slate-950 font-kids font-black text-lg sm:text-xl uppercase flex items-center justify-between cursor-pointer">
+                <span>🌟 Partita Mista Automatica (10 Round)</span>
                 <span>VIA! 🚀</span>
               </button>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 ${KIDS_GAMES.map(g => `
-                  <button data-start-single="${g.id}" class="btn-bounce p-3.5 rounded-2xl bg-gradient-to-r ${g.grad} text-left shadow-md flex items-center gap-3 cursor-pointer">
+                  <button data-single-game="${g.id}" class="btn-3d p-3.5 rounded-2xl bg-gradient-to-r ${g.grad} text-left shadow-md flex items-center gap-3 cursor-pointer">
                     <span class="text-3xl">${g.icon}</span>
                     <div class="min-w-0">
                       <div class="font-kids font-black text-base text-white truncate">${g.title}</div>
@@ -1376,53 +1453,62 @@
       `;
     }
 
-    function renderTvKidsRound(r, kids) {
+    function renderTvRoundView(r, kids) {
       const q = r.questionData;
       const isReveal = r.phase === 'reveal';
       const answeredCount = kids.filter(k => k.answer !== null && k.answer !== undefined).length;
       const awards = r.roundAwards || {};
 
-      const kidsProgressBar = `
-        <div class="mt-6 pt-4 border-t-2 border-white/15 flex flex-wrap items-center justify-between gap-3">
-          <div class="text-sm font-extrabold text-sky-200">
-            ${isReveal
-              ? `Prossima domanda tra <strong id="tv-next-countdown" class="text-yellow-300 text-lg">${state.autoNextCountdown}s</strong>...`
-              : `Hanno risposto: <strong class="text-white text-base">${answeredCount} su ${kids.length}</strong>`}
-          </div>
+      const statusFooter = `
+        <div class="mt-6 pt-4 border-t-2 border-white/15 space-y-3">
+          ${isReveal ? `
+            <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden">
+              <div id="tv-reveal-bar" class="h-full bg-yellow-300 transition-all duration-1000 linear" style="width: ${(state.autoNextCountdown / 5) * 100}%"></div>
+            </div>
+          ` : ''}
 
-          <div class="flex flex-wrap gap-2">
-            ${kids.map(k => {
-              const hasAns = k.answer !== null && k.answer !== undefined;
-              const aw = awards[k.id];
-              let badgeCls = hasAns ? 'bg-emerald-500/30 border-emerald-300 text-emerald-100' : 'bg-white/10 border-white/15 text-sky-200';
-              let extraTxt = hasAns ? '✓' : '⏳';
-              if (isReveal) {
-                if (aw) {
-                  badgeCls = 'bg-emerald-500 border-yellow-300 text-slate-950 font-black scale-105';
-                  extraTxt = aw.fastest ? `+150 PT ⚡` : `+100 PT`;
-                } else {
-                  badgeCls = 'bg-rose-500/30 border-rose-400 text-rose-200';
-                  extraTxt = '0 PT';
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="text-sm font-extrabold text-sky-200">
+              ${isReveal
+                ? `Prossima domanda tra <strong id="tv-next-countdown" class="text-yellow-300 text-lg">${state.autoNextCountdown}s</strong>...`
+                : `Hanno risposto: <strong class="text-white text-base">${answeredCount} su ${kids.length}</strong>`}
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              ${kids.map(k => {
+                const hasAns = k.answer !== null && k.answer !== undefined;
+                const aw = awards[k.id];
+                let badgeCls = hasAns ? 'bg-emerald-500/30 border-emerald-300 text-emerald-100' : 'bg-white/10 border-white/15 text-sky-200';
+                let extraTxt = hasAns ? '✅' : '⏳';
+                if (isReveal) {
+                  if (aw) {
+                    badgeCls = 'bg-emerald-400 border-yellow-200 text-slate-950 font-black scale-105 shadow-lg';
+                    extraTxt = aw.fastest ? `⚡ Più veloce! +150 pt` : `⭐ Giusto! +100 pt`;
+                  } else {
+                    badgeCls = 'bg-rose-500/30 border-rose-400 text-rose-200';
+                    extraTxt = '0 pt';
+                  }
                 }
-              }
-              return `
-                <span class="px-3 py-1.5 rounded-2xl border-2 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 transition-all ${badgeCls}">
-                  <span>${k.avatar} ${k.name}</span>
-                  <span class="px-1.5 py-0.5 rounded-lg bg-black/20">${extraTxt}</span>
-                  <span class="opacity-80">(${k.score || 0})</span>
-                </span>
-              `;
-            }).join('')}
+                return `
+                  <span class="px-3 py-1.5 rounded-2xl border-2 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 transition-all ${badgeCls}">
+                    <span>${k.avatar} ${k.name}</span>
+                    <span class="px-2 py-0.5 rounded-lg bg-black/20">${extraTxt}</span>
+                    <span class="opacity-85">(${k.score || 0} pt)</span>
+                  </span>
+                `;
+              }).join('')}
+            </div>
           </div>
         </div>
       `;
 
+      // VERO O FALSO
       if (r.currentGame === 'bufale') {
         return `
           <div class="kids-card border-glow-cyan rounded-3xl p-6 sm:p-10 animate-kids-pop">
             <div class="text-center max-w-4xl mx-auto space-y-5">
               <span class="px-4 py-1.5 rounded-full bg-sky-400/25 text-sky-200 text-xs sm:text-sm font-black uppercase">
-                Round ${r.roundNumber} di ${r.totalRounds} • ✅ Vero o Falso?
+                Round ${r.roundNumber} di ${r.totalRounds} • 🤔 Vero o Falso? (Sfida Bufale Kids)
               </span>
 
               <div class="text-6xl sm:text-7xl">${q.emoji}</div>
@@ -1446,11 +1532,12 @@
                 </p>
               `}
             </div>
-            ${kidsProgressBar}
+            ${statusFooter}
           </div>
         `;
       }
 
+      // 4 OPZIONI A / B / C / D
       const optColors = [
         'bg-rose-500 border-rose-200',
         'bg-sky-500 border-sky-200',
@@ -1495,12 +1582,12 @@
             </div>
           ` : ''}
 
-          ${kidsProgressBar}
+          ${statusFooter}
         </div>
       `;
     }
 
-    function renderTvKidsPodium(kids) {
+    function renderTvPodiumView(kids) {
       return `
         <div class="max-w-3xl w-full mx-auto kids-card border-glow-yellow rounded-3xl p-6 sm:p-10 space-y-6 animate-kids-pop text-center">
           <div>
@@ -1528,11 +1615,11 @@
           </div>
 
           <div class="flex flex-wrap justify-center gap-3 pt-2">
-            <button id="btn-podium-confetti" class="btn-bounce px-6 py-3.5 rounded-2xl bg-pink-500 text-white font-kids font-black text-base uppercase shadow-lg cursor-pointer">
+            <button id="btn-podium-confetti" class="btn-3d px-6 py-3.5 rounded-2xl bg-pink-500 text-white font-kids font-black text-base uppercase shadow-lg cursor-pointer">
               🎉 Altri Coriandoli!
             </button>
-            <button id="btn-podium-lobby" class="btn-bounce px-6 py-3.5 rounded-2xl gold-pill text-slate-950 font-kids font-black text-base uppercase shadow-lg cursor-pointer">
-              🎮 Gioca Ancora!
+            <button id="btn-podium-again" class="btn-3d px-6 py-3.5 rounded-2xl gold-pill text-slate-950 font-kids font-black text-base uppercase cursor-pointer">
+              🎮 Gioca Ancora
             </button>
           </div>
         </div>
@@ -1540,9 +1627,9 @@
     }
 
     // =========================================================================
-    // 12. PULSANTIERA SMARTPHONE BAMBINO (FEEDBACK IMMEDIATO GIUSTO / SBAGLIATO)
+    // 11. CONTROLLER TELEFONO BAMBINO
     // =========================================================================
-    function renderKidPhoneScreen(pid) {
+    function renderKidControllerScreen(pid) {
       const me = state.players[pid] || { name: state.playerName, avatar: state.playerAvatar, score: 0 };
       return `
         <div class="flex-1 flex flex-col min-h-screen">
@@ -1568,24 +1655,17 @@
 
     function renderKidControllerBody(pid) {
       const r = state.roomData;
-      const me = state.players[pid];
+      const me = state.players[pid] || { name: state.playerName, avatar: state.playerAvatar, score: 0 };
 
-      if (!r || !me) {
-        return `
-          <div class="text-center space-y-3 py-8">
-            <div class="text-5xl animate-bounce">📡</div>
-            <div class="font-black text-xl text-white">Collegamento alla TV (${state.roomCode})...</div>
-            <p class="text-sm text-sky-200 font-bold">Controlla che sulla TV ci sia il codice <strong>${state.roomCode}</strong>.</p>
-          </div>
-        `;
-      }
-
-      if (r.status === 'lobby') {
+      if (!r || r.status === 'lobby') {
         return `
           <div class="kids-card border-glow-yellow rounded-3xl p-8 text-center space-y-4 animate-kids-pop">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/25 border border-emerald-300 text-emerald-200 text-xs font-black uppercase">
+              🟢 Connesso alla stanza ${state.roomCode}
+            </div>
             <div class="text-6xl animate-bounce">${me.avatar}</div>
-            <h2 class="text-2xl font-black text-yellow-300">CIAO ${me.name.toUpperCase()}!</h2>
-            <p class="text-base text-sky-100 font-bold">Guarda la TV: tra pochissimo inizia la sfida!</p>
+            <h2 class="text-2xl font-black text-yellow-300">Connesso! Guarda la TV! 🌟</h2>
+            <p class="text-base text-sky-100 font-bold">Ciao <strong>${me.name}</strong>, preparati: tra pochissimo parte la prima domanda!</p>
           </div>
         `;
       }
@@ -1596,7 +1676,7 @@
           <div class="kids-card border-glow-yellow rounded-3xl p-8 text-center space-y-4 animate-kids-pop">
             <div class="text-6xl">${rank === 1 ? '🏆' : '🌟'}</div>
             <h2 class="text-2xl font-black text-yellow-300">PARTITA FINITA!</h2>
-            <div class="text-xl font-black text-white">Sei arrivato ${rank}° con ${me.score || 0} punti!</div>
+            <div class="text-xl font-black text-white">Sei arrivato ${rank > 0 ? rank + '°' : ''} con ${me.score || 0} punti!</div>
             <p class="text-sm text-sky-200 font-bold">Guarda il podio sulla TV!</p>
           </div>
         `;
@@ -1605,10 +1685,12 @@
       const q = r.questionData;
       const hasAnswered = me.answer !== null && me.answer !== undefined;
 
+      // SVELAMENTO IMMEDIATO SUL TELEFONO DEL BAMBINO
       if (r.phase === 'reveal') {
         const target = r.currentGame === 'bufale' ? (q.isTrue ? 'VERO' : 'FALSO') : q.correct;
         const isRight = me.answer === target;
         const aw = (r.roundAwards || {})[pid];
+        const ptsWon = aw ? aw.pts : 100;
         const correctText = r.currentGame === 'bufale'
           ? (q.isTrue ? 'VERO ✅' : 'FALSO ❌')
           : `${['A', 'B', 'C', 'D'][q.correct]} - ${q.options[q.correct]}`;
@@ -1617,10 +1699,14 @@
           return `
             <div class="kids-card rounded-3xl p-7 text-center space-y-4 bg-emerald-500/30 border-4 border-emerald-300 animate-kids-pop">
               <div class="text-7xl">🌟</div>
-              <h2 class="text-3xl font-black text-emerald-200 uppercase">BRAVISSIMO!</h2>
-              <div class="text-xl font-black text-white">RISPOSTA GIUSTA!</div>
-              <div class="inline-block px-5 py-2 rounded-2xl gold-pill text-slate-950 font-kids font-black text-2xl shadow-lg">
-                +${aw ? aw.pts : 100} PUNTI! ${aw?.fastest ? '⚡ PIÙ VELOCE!' : ''}
+              <h2 class="text-3xl font-black text-emerald-200 uppercase">
+                ${aw?.fastest ? `BRAVISSIMO! +${ptsWon} pt 🌟` : `BRAVO! +${ptsWon} pt ⭐`}
+              </h2>
+              <div class="inline-block px-5 py-2 rounded-2xl gold-pill text-slate-950 font-kids font-black text-xl">
+                ${aw?.fastest ? '⚡ PIÙ VELOCE DI TUTTI!' : '✅ RISPOSTA GIUSTA!'}
+              </div>
+              <div class="text-base font-extrabold text-white pt-1">
+                Punteggio Totale: <span class="text-yellow-300">${me.score || 0} PT</span>
               </div>
             </div>
           `;
@@ -1629,31 +1715,32 @@
             <div class="kids-card rounded-3xl p-7 text-center space-y-4 bg-orange-500/25 border-4 border-orange-300 animate-kids-pop">
               <div class="text-6xl">😅</div>
               <h2 class="text-2xl font-black text-orange-200 uppercase">
-                ${hasAnswered ? 'OH NO! ERA:' : 'TEMPO SCADUTO! ERA:'}
+                ${hasAnswered ? 'OH NO! La risposta giusta era:' : 'TEMPO SCADUTO! La risposta giusta era:'}
               </h2>
-              <div class="p-4 rounded-2xl bg-slate-950/80 border border-white/20">
+              <div class="p-4 rounded-2xl bg-slate-950/85 border border-white/20">
                 <div class="text-lg sm:text-xl font-black text-yellow-300">${correctText}</div>
               </div>
-              <div class="text-sm font-bold text-sky-100">Forza, rifatti alla prossima! 💪</div>
+              <div class="text-sm font-bold text-sky-100">Totale: <strong class="text-yellow-300">${me.score || 0} PT</strong> • Forza alla prossima! 💪</div>
             </div>
           `;
         }
       }
 
+      // PULSANTIERA VERO O FALSO
       if (r.currentGame === 'bufale') {
         return `
           <div class="space-y-4">
             <div class="text-center text-sm font-black uppercase text-yellow-300">
-              ${hasAnswered ? `✅ Risposta inviata (${me.answer})! Aspettiamo gli altri...` : 'Tocca il pulsante gigante:'}
+              ${hasAnswered ? `✅ Risposta inviata! Aspetta gli altri...` : 'Tocca il pulsante gigante:'}
             </div>
             <div class="grid grid-cols-1 gap-4">
               <button data-kid-ans="VERO" data-pid="${pid}" ${hasAnswered ? 'disabled' : ''}
-                class="btn-bounce py-10 rounded-3xl bg-gradient-to-r from-emerald-400 to-green-600 border-4 border-emerald-100 text-slate-950 font-kids font-black text-4xl shadow-2xl
+                class="btn-3d py-10 rounded-3xl bg-gradient-to-r from-emerald-400 to-green-600 border-4 border-emerald-100 text-slate-950 font-kids font-black text-4xl shadow-2xl
                 ${hasAnswered ? 'cursor-not-allowed' : 'cursor-pointer'} ${me.answer === 'VERO' ? 'ring-4 ring-yellow-300' : hasAnswered ? 'opacity-35' : ''}">
                 ✅ VERO!
               </button>
               <button data-kid-ans="FALSO" data-pid="${pid}" ${hasAnswered ? 'disabled' : ''}
-                class="btn-bounce py-10 rounded-3xl bg-gradient-to-r from-rose-500 to-red-600 border-4 border-rose-100 text-white font-kids font-black text-4xl shadow-2xl
+                class="btn-3d py-10 rounded-3xl bg-gradient-to-r from-rose-500 to-red-600 border-4 border-rose-100 text-white font-kids font-black text-4xl shadow-2xl
                 ${hasAnswered ? 'cursor-not-allowed' : 'cursor-pointer'} ${me.answer === 'FALSO' ? 'ring-4 ring-yellow-300' : hasAnswered ? 'opacity-35' : ''}">
                 ❌ FALSO!
               </button>
@@ -1662,6 +1749,7 @@
         `;
       }
 
+      // PULSANTIERA 4 OPZIONI A / B / C / D
       const btnStyles = [
         'from-rose-500 to-rose-700 border-rose-200 text-white',
         'from-sky-400 to-blue-600 border-sky-100 text-white',
@@ -1673,14 +1761,14 @@
       return `
         <div class="space-y-3">
           <div class="text-center text-sm font-black uppercase text-yellow-300">
-            ${hasAnswered ? `✅ Risposta inviata (${letters[me.answer]})! Aspettiamo gli altri...` : 'Scegli la risposta giusta:'}
+            ${hasAnswered ? `✅ Risposta inviata! Aspetta gli altri...` : 'Scegli la risposta giusta:'}
           </div>
           <div class="grid grid-cols-1 gap-3">
             ${q.options.map((opt, idx) => {
               const chosen = me.answer === idx;
               return `
                 <button data-kid-ans="${idx}" data-pid="${pid}" ${hasAnswered ? 'disabled' : ''}
-                  class="btn-bounce w-full p-4 sm:p-5 rounded-3xl bg-gradient-to-r ${btnStyles[idx]} border-3 text-left font-black flex items-center gap-3.5 shadow-xl
+                  class="btn-3d w-full p-4 sm:p-5 rounded-3xl bg-gradient-to-r ${btnStyles[idx]} border-3 text-left font-black flex items-center gap-3.5 shadow-xl
                   ${hasAnswered ? 'cursor-not-allowed' : 'cursor-pointer'}
                   ${hasAnswered && !chosen ? 'opacity-35' : ''} ${chosen ? 'ring-4 ring-white scale-[1.02]' : ''}">
                   <span class="w-11 h-11 rounded-2xl bg-black/25 text-white font-kids font-black text-2xl flex items-center justify-center shrink-0">
@@ -1696,36 +1784,36 @@
     }
 
     // =========================================================================
-    // 13. MODALITÀ DEMO LOCALE (1 SCHERMO: TV + LEO & SOFIA)
+    // 12. MODALITÀ DEMO 1 SCHERMO (TV + LEO 🦖 & SOFIA 🦄)
     // =========================================================================
-    function renderDemoKidsWorkspace() {
+    function renderDemoSplitScreen() {
       const kids = getSortedPlayers();
       const activePid = state.demoActivePlayerId || kids[0]?.id;
 
       return `
         <div class="flex-1 flex flex-col">
           <div class="bg-slate-950 border-b-2 border-yellow-400/60 px-3 py-2 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-50">
-            <button id="btn-kdemo-exit" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-black uppercase cursor-pointer">
+            <button id="btn-demo-exit" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-black uppercase cursor-pointer">
               ✕ Esci Demo
             </button>
 
             <div class="flex items-center gap-1.5 bg-slate-900 p-1 rounded-2xl border border-white/15">
-              <button data-kdemo-tab="tv" class="px-3.5 py-1.5 rounded-xl text-xs font-black uppercase cursor-pointer ${state.demoTab === 'tv' ? 'bg-yellow-300 text-slate-950 shadow' : 'text-sky-200'}">
+              <button data-demo-tab="host" class="px-3.5 py-1.5 rounded-xl text-xs font-black uppercase cursor-pointer ${state.demoTab === 'host' ? 'bg-yellow-300 text-slate-950 shadow' : 'text-sky-200'}">
                 📺 Schermo TV (Auto)
               </button>
-              <button data-kdemo-tab="kid" class="px-3.5 py-1.5 rounded-xl text-xs font-black uppercase cursor-pointer ${state.demoTab === 'kid' ? 'bg-sky-400 text-slate-950 shadow' : 'text-sky-200'}">
-                📱 Telefoni (Leo & Sofia)
+              <button data-demo-tab="kid" class="px-3.5 py-1.5 rounded-xl text-xs font-black uppercase cursor-pointer ${state.demoTab === 'kid' ? 'bg-sky-400 text-slate-950 shadow' : 'text-sky-200'}">
+                📱 Telefoni (Leo &amp; Sofia)
               </button>
             </div>
           </div>
 
           <div class="flex-1 flex flex-col">
-            ${state.demoTab === 'tv' ? renderTvAutoScreen(true) : `
+            ${state.demoTab === 'host' ? renderTvHostScreen(true) : `
               <div class="flex-1 flex flex-col">
                 <div class="p-3 bg-slate-950/80 border-b border-white/15 flex items-center justify-center gap-2">
                   <span class="text-xs font-black text-sky-300">Gioca come:</span>
                   ${kids.map(k => `
-                    <button data-kdemo-pid="${k.id}" class="px-3.5 py-1.5 rounded-xl text-xs font-black cursor-pointer ${activePid === k.id ? 'bg-yellow-300 text-slate-950' : 'bg-white/15 text-white'}">
+                    <button data-demo-pid="${k.id}" class="px-3.5 py-1.5 rounded-xl text-xs font-black cursor-pointer ${activePid === k.id ? 'bg-yellow-300 text-slate-950' : 'bg-white/15 text-white'}">
                       ${k.avatar} ${k.name} (${k.score || 0} pt)
                     </button>
                   `).join('')}
@@ -1741,83 +1829,97 @@
     }
 
     // =========================================================================
-    // 14. EVENT BINDINGS
+    // 13. EVENT BINDINGS
     // =========================================================================
-    function bindTvAutoScreen() {
-      document.getElementById('btn-ktv-exit')?.addEventListener('click', () => {
+    function bindTvHostEvents() {
+      document.getElementById('btn-tv-exit')?.addEventListener('click', () => {
         stopAllTimers();
-        cleanupMqtt();
+        cleanupPeerResources();
         state.view = 'landing';
         render();
       });
-      document.getElementById('btn-kaudio-toggle')?.addEventListener('click', () => {
+      document.getElementById('btn-tv-retry')?.addEventListener('click', () => {
+        cleanupPeerResources();
+        initTvHost();
+      });
+      document.getElementById('btn-tv-mute')?.addEventListener('click', () => {
         sfx.muted = !sfx.muted;
         render();
       });
-      document.getElementById('btn-kcopy-link')?.addEventListener('click', () => {
+      document.getElementById('btn-tv-copy')?.addEventListener('click', () => {
         copyToClipboard(getJoinUrl());
       });
-      document.getElementById('btn-start-mixed-10')?.addEventListener('click', () => {
-        startKidsMatch('mixed', null, 10);
+      document.getElementById('btn-start-mixed')?.addEventListener('click', () => {
+        startKidsMatch('mixed', null);
       });
-      document.querySelectorAll('[data-start-single]').forEach(btn => {
+      document.querySelectorAll('[data-single-game]').forEach(btn => {
         btn.addEventListener('click', () => {
-          startKidsMatch('single', btn.getAttribute('data-start-single'), 8);
+          startKidsMatch('single', btn.getAttribute('data-single-game'));
         });
       });
-      document.getElementById('btn-tv-skip-round')?.addEventListener('click', () => {
+      document.getElementById('btn-tv-skip')?.addEventListener('click', () => {
         if (state.roomData?.phase === 'question') autoRevealCurrentRound();
         else launchNextAutoRound();
       });
-      document.getElementById('btn-tv-back-lobby')?.addEventListener('click', backToKidsLobby);
+      document.getElementById('btn-tv-menu')?.addEventListener('click', backToTvGameSelector);
       document.getElementById('btn-podium-confetti')?.addEventListener('click', () => {
         sfx.fanfare();
-        launchCelebrationStars(120);
+        fireKidsConfetti(true);
       });
-      document.getElementById('btn-podium-lobby')?.addEventListener('click', backToKidsLobby);
+      document.getElementById('btn-podium-again')?.addEventListener('click', backToTvGameSelector);
     }
 
-    function bindKidPhone(pid) {
+    function bindKidKeypadEvents(pid) {
       document.querySelectorAll('[data-kid-ans]').forEach(btn => {
         btn.addEventListener('click', () => {
           if (btn.disabled) return;
           const rawVal = btn.getAttribute('data-kid-ans');
           const parsedVal = (rawVal === 'VERO' || rawVal === 'FALSO') ? rawVal : Number(rawVal);
           const targetPid = btn.getAttribute('data-pid') || pid;
+
           if (state.isDemoMode) {
             handleKidAnswer(targetPid, parsedVal);
           } else {
+            if (state.players[targetPid]) {
+              state.players[targetPid].answer = parsedVal;
+              state.players[targetPid].answeredRound = state.roomData?.roundNumber;
+            }
             sfx.pop();
-            publishAction({ type: 'KID_ANSWER', playerId: targetPid, answer: parsedVal });
+            sendDirect(state.hostConn, {
+              type: 'ANSWER',
+              playerId: targetPid,
+              answer: parsedVal
+            });
+            render();
           }
         });
       });
     }
 
-    function bindDemoKidsWorkspace() {
-      document.getElementById('btn-kdemo-exit')?.addEventListener('click', () => {
+    function bindDemoEvents() {
+      document.getElementById('btn-demo-exit')?.addEventListener('click', () => {
         stopAllTimers();
-        cleanupMqtt();
+        cleanupPeerResources();
         state.view = 'landing';
         render();
       });
-      document.querySelectorAll('[data-kdemo-tab]').forEach(btn => {
+      document.querySelectorAll('[data-demo-tab]').forEach(btn => {
         btn.addEventListener('click', () => {
-          state.demoTab = btn.getAttribute('data-kdemo-tab');
+          state.demoTab = btn.getAttribute('data-demo-tab');
           sfx.pop();
           render();
         });
       });
-      document.querySelectorAll('[data-kdemo-pid]').forEach(btn => {
+      document.querySelectorAll('[data-demo-pid]').forEach(btn => {
         btn.addEventListener('click', () => {
-          state.demoActivePlayerId = btn.getAttribute('data-kdemo-pid');
+          state.demoActivePlayerId = btn.getAttribute('data-demo-pid');
           sfx.pop();
           render();
         });
       });
 
-      if (state.demoTab === 'tv') bindTvAutoScreen();
-      if (state.demoTab === 'kid') bindKidPhone(state.demoActivePlayerId);
+      if (state.demoTab === 'host') bindTvHostEvents();
+      if (state.demoTab === 'kid') bindKidKeypadEvents(state.demoActivePlayerId);
     }
 
     window.addEventListener('DOMContentLoaded', () => {
